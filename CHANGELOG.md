@@ -18,6 +18,7 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixes
 
 - Indexing a project that contains only config-style files (YAML, Twig, or `.properties`) no longer misleadingly reports "No files found to index" — these files are tracked at the file level and are now counted as indexed. Thanks @luojiyin1987 (#357).
+- Kotlin calls through a field receiver (`fooConverter.convert(...)`) now resolve to the class named by the file's `import`, even when two packages declare a class with the same name (`com.example.a.FooConverter` vs `com.example.b.FooConverter`) — previously the call landed on whichever class was found first, ignoring the import. Two gaps caused it: Kotlin class properties weren't being indexed at all (so the receiver's type was invisible), and Kotlin's import lines were skipped because the parser required a trailing `;` that Kotlin doesn't use. Both are fixed, and disambiguation now matches the class's package-qualified name rather than assuming the class lives in a file named after it (Kotlin commonly puts `FooConverter` in `Converters.kt`). The equivalent Java case already worked; this brings Kotlin to parity (#314).
 
 ## [0.9.7] - 2026-05-28
 
