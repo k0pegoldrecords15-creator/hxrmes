@@ -42,6 +42,11 @@ describe('Language Detection', () => {
     expect(detectLanguage('config.mjs')).toBe('javascript');
   });
 
+  it('should detect SAP HANA xsjs/xsjslib as JavaScript (#556)', () => {
+    expect(detectLanguage('service.xsjs')).toBe('javascript');
+    expect(detectLanguage('helpers.xsjslib')).toBe('javascript');
+  });
+
   it('should detect Python files', () => {
     expect(detectLanguage('main.py')).toBe('python');
   });
@@ -3269,6 +3274,63 @@ export function multiply(a: number, b: number): number {
     expect(result.success).toBe(true);
     expect(result.filesIndexed).toBe(2);
     expect(result.filesSkipped).toBe(0);
+
+    cg.close();
+  });
+
+  it('should index SAP xsjs/xsjslib files and extract their JS symbols (#556)', async () => {
+    // Include SAP XS globals ($.import / $.db) — ordinary JS member access
+    // to the grammar, so it must parse without error and still extract defs.
+    fs.writeFileSync(
+      path.join(tempDir, 'service.xsjs'),
+      '$.import("helpers.xsjslib");\n\nfunction handleRequest(req) {\n  var conn = $.db.getConnection();\n  return req.parameters;\n}\n'
+    );
+    fs.writeFileSync(
+      path.join(tempDir, 'helpers.xsjslib'),
+      'function buildQuery(table) {\n  return "SELECT * FROM " + table;\n}\n'
+    );
+
+    const cg = CodeGraph.initSync(tempDir);
+    const result = await cg.indexAll();
+
+    expect(result.success).toBe(true);
+    expect(result.filesIndexed).toBe(2);
+    expect(result.filesSkipped).toBe(0);
+
+    // Files tracked as JavaScript, and their functions actually extracted
+    // (not just file-level tracking like YAML — the JS grammar runs).
+    expect(cg.getFiles().map((f) => `${f.path}:${f.language}`).sort()).toEqual([
+      'helpers.xsjslib:javascript',
+      'service.xsjs:javascript',
+    ]);
+    expect(cg.getNodesInFile('service.xsjs').some((n) => n.name === 'handleRequest')).toBe(true);
+    expect(cg.getNodesInFile('helpers.xsjslib').some((n) => n.name === 'buildQuery')).toBe(true);
+
+    cg.close();
+  });
+
+  it('should resolve an ES import from a .xsjs file to a .xsjslib file (#556)', async () => {
+    // Exercises the JS import-path resolution list: `./helpers` must resolve
+    // to `helpers.xsjslib` so a cross-file call edge is created.
+    fs.writeFileSync(
+      path.join(tempDir, 'helpers.xsjslib'),
+      'export function buildQuery(table) {\n  return "SELECT * FROM " + table;\n}\n'
+    );
+    fs.writeFileSync(
+      path.join(tempDir, 'service.xsjs'),
+      'import { buildQuery } from "./helpers";\n\nfunction run() {\n  return buildQuery("users");\n}\n'
+    );
+
+    const cg = CodeGraph.initSync(tempDir);
+    await cg.indexAll();
+
+    const run = cg.getNodesInFile('service.xsjs').find((n) => n.name === 'run');
+    const buildQuery = cg.getNodesInFile('helpers.xsjslib').find((n) => n.name === 'buildQuery');
+    expect(run).toBeDefined();
+    expect(buildQuery).toBeDefined();
+
+    const edge = cg.getOutgoingEdges(run!.id).find((e) => e.target === buildQuery!.id);
+    expect(edge, 'run() should resolve buildQuery across the .xsjs -> .xsjslib import').toBeDefined();
 
     cg.close();
   });

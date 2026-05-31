@@ -49,6 +49,10 @@ export const EXTENSION_MAP: Record<string, Language> = {
   '.js': 'javascript',
   '.mjs': 'javascript',
   '.cjs': 'javascript',
+  // SAP HANA 1.0 server-side JavaScript (XS classic): `.xsjs` services and
+  // `.xsjslib` libraries are plain JavaScript and parse with the JS grammar.
+  '.xsjs': 'javascript',
+  '.xsjslib': 'javascript',
   '.jsx': 'jsx',
   '.py': 'python',
   '.pyw': 'python',
