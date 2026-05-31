@@ -9,6 +9,10 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixes
+
+- C functions written as `EXPORT_MACRO ReturnType Name(...)` — a leading export/visibility macro in front of a project-defined return type, common in vendor SDKs (e.g. `AX_VIN_GLB_API AX_S32 AX_VIN_Init(...)`) — are now indexed under their real name instead of being named after their parameter list, so you can search and navigate to them. Thanks @banxiaokun (#515).
+
 
 ## [0.9.8] - 2026-06-01
 
