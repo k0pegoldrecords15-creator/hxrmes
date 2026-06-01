@@ -894,15 +894,26 @@ export class ToolHandler {
     name: string,
     maxLength: number = MAX_INPUT_LENGTH
   ): string | ToolResult {
-    if (typeof value !== 'string' || value.length === 0) {
-      return this.errorResult(`${name} must be a non-empty string`);
-    }
-    if (value.length > maxLength) {
+    // Accept common MCP-client aliases: if `task` is missing but `query`
+    // was supplied (or vice-versa), the caller already resolves the
+    // fallback via `args.task ?? args.query`. Here we only validate.
+    if (typeof value !== 'string') {
+      const got = value === undefined ? 'undefined' : typeof value;
       return this.errorResult(
-        `${name} exceeds maximum length of ${maxLength} characters (got ${value.length})`
+        `${name} must be a non-empty string (got ${got}). ` +
+        `Make sure to pass the \`${name}\` parameter directly — not wrapped in an object or nested.`
       );
     }
-    return value;
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return this.errorResult(`${name} must be a non-empty string (received whitespace only)`);
+    }
+    if (trimmed.length > maxLength) {
+      return this.errorResult(
+        `${name} exceeds maximum length of ${maxLength} characters (got ${trimmed.length})`
+      );
+    }
+    return trimmed;
   }
 
   /**
@@ -1168,7 +1179,7 @@ export class ToolHandler {
    * Handle codegraph_context
    */
   private async handleContext(args: Record<string, unknown>): Promise<ToolResult> {
-    const task = this.validateString(args.task, 'task');
+    const task = this.validateString(args.task ?? args.query, 'task');
     if (typeof task !== 'string') return task;
 
     // Mark session as consulted (enables Grep/Glob/Bash)
