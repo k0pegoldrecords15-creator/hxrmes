@@ -9,6 +9,10 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixes
+
+- Python: calls made through an imported module — `mod.helper(...)` where `mod` came from `from pkg import mod` or `import pkg.mod as mod` — now create a call edge, so `codegraph_callers`, `callees`, `impact`, and `trace` find them instead of reporting the target as having no callers. This is a common test/namespacing pattern, and the missing edges could make a still-used function look like dead code. (#578)
+
 
 ## [0.9.9] - 2026-06-02
 
