@@ -149,6 +149,8 @@ const DEFAULT_IGNORE_DIRS: ReadonlySet<string> = new Set([
   '__history', '__recovery',
   // Generic cache
   '.cache',
+  // Knowledge-graph tool output (graphify) — large JSON dumps, never source
+  'graphify-out',
 ]);
 
 /** Gitignore-style patterns for the `ignore` matcher: the dirs above plus a few globs. */
